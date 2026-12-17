@@ -13,7 +13,7 @@ jobs:
       uses: dtolnay/rust-toolchain@stable
       id: rust
     - name: Restore cache
-      uses: actions/cache/restore@v4
+      uses: actions/cache/restore@v6
       id: restore-cache
       with:
         path: '~/.cargo/bin
@@ -66,7 +66,7 @@ jobs:
         if-no-files-found: error
     - name: Save cache
       if: ${{ github.ref_name == 'main' && steps.restore-cache.outputs.cache-hit != 'true' }}
-      uses: actions/cache/save@v4
+      uses: actions/cache/save@v6
       with:
         path: '~/.cargo/bin
 
