@@ -5,7 +5,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
     - name: Checkout pkgcraft workspace
-      uses: actions/checkout@v4
+      uses: actions/checkout@v7
       with:
         submodules: true
     - name: Set up rust toolchain
@@ -37,7 +37,7 @@ jobs:
         - x86_64-unknown-linux-musl
     steps:
     - name: Checkout pkgcraft workspace
-      uses: actions/checkout@v4
+      uses: actions/checkout@v7
       with:
         submodules: true
     - name: Set up rust toolchain
