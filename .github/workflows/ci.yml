@@ -6,7 +6,7 @@ jobs:
       rust-version: ${{ steps.vars.outputs.rust-version }}
     steps:
     - name: Checkout code to determine the minimum supported rust version
-      uses: actions/checkout@v4
+      uses: actions/checkout@v7
     - name: Set rust versions to test against
       id: vars
       run: "min_ver=$(sed -rn '/^rust-version\\s*=/ s/^.*=\\s*\"([0-9](\\.[0-9]+)+)(.*)/\\1/p' Cargo.toml)\nif [[ -n ${min_ver} ]]; then\n  echo \"rust-version=['${min_ver}', 'stable']\" >> $GITHUB_OUTPUT\nelse\n  exit 1\nfi\n"
@@ -20,7 +20,7 @@ jobs:
         rust-version: ${{ fromJson(needs.setup.outputs.rust-version) }}
     steps:
     - name: Checkout pkgcraft workspace
-      uses: actions/checkout@v4
+      uses: actions/checkout@v7
       with:
         submodules: true
     - name: Set up rust toolchain
@@ -93,7 +93,7 @@ jobs:
     continue-on-error: true
     steps:
     - name: Checkout code
-      uses: actions/checkout@v4
+      uses: actions/checkout@v7
     - name: Download artifacts
       uses: actions/download-artifact@v4
     - name: Upload coverage to Codecov
