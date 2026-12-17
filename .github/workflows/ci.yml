@@ -1,20 +1,4 @@
 name: ci
-
-on:
-  push:
-    branches: ['**']
-    paths:
-      - "Cargo.*"
-      - "crates/*/src/**"
-      - "crates/*/tests/**"
-      - "testdata"
-      - ".github/workflows/ci.yml"
-  pull_request:
-    branches: [main]
-    paths:
-      - "Cargo.*"
-      - "crates/*/src/**"
-
 jobs:
   setup:
     runs-on: ubuntu-latest
@@ -23,99 +7,61 @@ jobs:
     steps:
     - name: Checkout code to determine the minimum supported rust version
       uses: actions/checkout@v4
-
     - name: Set rust versions to test against
       id: vars
-      run: |
-        min_ver=$(sed -rn '/^rust-version\s*=/ s/^.*=\s*"([0-9](\.[0-9]+)+)(.*)/\1/p' Cargo.toml)
-        if [[ -n ${min_ver} ]]; then
-          echo "rust-version=['${min_ver}', 'stable']" >> $GITHUB_OUTPUT
-        else
-          exit 1
-        fi
-
+      run: "min_ver=$(sed -rn '/^rust-version\\s*=/ s/^.*=\\s*\"([0-9](\\.[0-9]+)+)(.*)/\\1/p' Cargo.toml)\nif [[ -n ${min_ver} ]]; then\n  echo \"rust-version=['${min_ver}', 'stable']\" >> $GITHUB_OUTPUT\nelse\n  exit 1\nfi\n"
   test:
     needs: setup
     runs-on: ${{ matrix.os }}
     strategy:
       matrix:
-        os: [ubuntu-latest]
+        os:
+        - ubuntu-latest
         rust-version: ${{ fromJson(needs.setup.outputs.rust-version) }}
-
     steps:
     - name: Checkout pkgcraft workspace
       uses: actions/checkout@v4
       with:
         submodules: true
-
     - name: Set up rust toolchain
       uses: dtolnay/rust-toolchain@master
       id: rust
       with:
         toolchain: ${{ matrix.rust-version }}
         components: llvm-tools-preview
-
     - name: Restore cache
       uses: actions/cache/restore@v4
       id: restore-cache
       with:
-        path: |
-          ~/.cargo/bin
-          ~/.cargo/registry/index
-          ~/.cargo/registry/cache
-          ~/.cargo/git/db
-          target
-        key: ${{ github.workflow }}-${{ github.job }}-${{ runner.os }}-rust-${{ steps.rust.outputs.cachekey }}-cargo-${{ hashFiles('Cargo.lock') }}
+        path: '~/.cargo/bin
 
+          ~/.cargo/registry/index
+
+          ~/.cargo/registry/cache
+
+          ~/.cargo/git/db
+
+          target
+
+          '
+        key: ${{ github.workflow }}-${{ github.job }}-${{ runner.os }}-rust-${{ steps.rust.outputs.cachekey }}-cargo-${{ hashFiles('Cargo.lock') }}
     - name: Remove old caches
       if: ${{ matrix.rust-version != 'stable' && github.ref_name == 'main' && steps.restore-cache.outputs.cache-hit != 'true' }}
       continue-on-error: true
-      run: |
-        gh extension install actions/gh-actions-cache
-
-        REPO=${{ github.repository }}
-        BRANCH=${{ github.ref }}
-        KEY=${{ github.workflow }}-${{ github.job }}-${{ runner.os }}-rust-
-
-        # find matching caches
-        mapfile -t cache_keys < <( gh actions-cache list -R $REPO -B $BRANCH --key $KEY --sort created-at --order desc | cut -f 1 )
-
-        # remove all matching caches
-        for key in ${cache_keys[@]}
-        do
-          gh actions-cache delete $key -R $REPO -B $BRANCH --confirm
-        done
-
-        exit 0
+      run: "gh extension install actions/gh-actions-cache\n\nREPO=${{ github.repository }}\nBRANCH=${{ github.ref }}\nKEY=${{ github.workflow }}-${{ github.job }}-${{ runner.os }}-rust-\n\n# find matching caches\nmapfile -t cache_keys < <( gh actions-cache list -R $REPO -B $BRANCH --key $KEY --sort created-at --order desc | cut -f 1 )\n\n# remove all matching caches\nfor key in ${cache_keys[@]}\ndo\n  gh actions-cache delete $key -R $REPO -B $BRANCH --confirm\ndone\n\nexit 0\n"
       env:
         GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-
     - name: Install protoc for arcanist
       uses: arduino/setup-protoc@v3
       with:
         repo-token: ${{ secrets.GITHUB_TOKEN }}
-
     - name: Install cargo-llvm-cov
       if: ${{ matrix.rust-version == 'stable' }}
       uses: taiki-e/install-action@cargo-llvm-cov
-
     - name: Install cargo-nextest
       uses: taiki-e/install-action@nextest
-
     - name: Build and run tests
-      run: |
-        # set up environment for coverage support
-        if [[ ${{ matrix.rust-version }} == 'stable' && ${{ runner.os }} == 'Linux' ]]; then
-          source <(cargo llvm-cov show-env --export-prefix)
-        fi
-
-        cargo nextest run --all-features --workspace --tests
-
-        # generate coverage report
-        if [[ ${{ matrix.rust-version }} == 'stable' && ${{ runner.os }} == 'Linux' ]]; then
-          cargo llvm-cov report --lcov --output-path lcov.info
-        fi
-
+      run: "# set up environment for coverage support\nif [[ ${{ matrix.rust-version }} == 'stable' && ${{ runner.os }} == 'Linux' ]]; then\n  source <(cargo llvm-cov show-env --export-prefix)\nfi\n\ncargo nextest run --all-features --workspace --tests\n\n# generate coverage report\nif [[ ${{ matrix.rust-version }} == 'stable' && ${{ runner.os }} == 'Linux' ]]; then\n  cargo llvm-cov report --lcov --output-path lcov.info\nfi\n"
     - name: Upload build artifacts
       if: ${{ matrix.rust-version == 'stable' }}
       uses: actions/upload-artifact@v4
@@ -124,35 +70,37 @@ jobs:
         path: lcov.info
         if-no-files-found: error
         retention-days: 3
-
     - name: Save cache
       if: ${{ github.ref_name == 'main' && steps.restore-cache.outputs.cache-hit != 'true' }}
       uses: actions/cache/save@v4
       with:
-        path: |
-          ~/.cargo/bin
-          ~/.cargo/registry/index
-          ~/.cargo/registry/cache
-          ~/.cargo/git/db
-          target
-        key: ${{ steps.restore-cache.outputs.cache-primary-key }}
+        path: '~/.cargo/bin
 
+          ~/.cargo/registry/index
+
+          ~/.cargo/registry/cache
+
+          ~/.cargo/git/db
+
+          target
+
+          '
+        key: ${{ steps.restore-cache.outputs.cache-primary-key }}
   coverage:
     if: ${{ github.ref_name == 'main' }}
     needs: test
     runs-on: ubuntu-latest
     continue-on-error: true
-
     steps:
     - name: Checkout code
       uses: actions/checkout@v4
-
     - name: Download artifacts
       uses: actions/download-artifact@v4
-
     - name: Upload coverage to Codecov
       uses: codecov/codecov-action@v4
       with:
         token: ${{ secrets.CODECOV_TOKEN }}
         files: coverage/lcov.info
         fail_ci_if_error: true
+'on':
+  workflow_dispatch: null
